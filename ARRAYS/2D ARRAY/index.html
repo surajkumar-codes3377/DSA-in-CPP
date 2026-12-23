@@ -1,0 +1,1714 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>For My Favourite Panda ❤️</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;700&display=swap"
+          rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            background: #10091c;
+            font-family: Georgia, serif;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        #start {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: radial-gradient(
+                circle,
+                #632743,
+                #29132e,
+                #090611
+            );
+            color: white;
+            z-index: 100;
+            transition: opacity 1.5s;
+            padding: 20px;
+        }
+
+        #start h1 {
+            font-family: 'Dancing Script', cursive;
+            font-size: clamp(42px, 7vw, 90px);
+            color: #ffd6e7;
+            text-shadow: 0 0 30px #ff4081;
+            margin-bottom: 20px;
+        }
+
+        #start p {
+            color: #f7dce8;
+            margin-bottom: 35px;
+            font-size: 18px;
+        }
+
+        .panda {
+            font-size: 100px;
+            margin-bottom: 25px;
+            animation: floating 3s ease-in-out infinite;
+        }
+
+        @keyframes floating {
+            0%, 100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-20px);
+            }
+        }
+
+        button {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid #ffc1da;
+            color: white;
+            padding: 16px 35px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 18px;
+            transition: 0.4s;
+            backdrop-filter: blur(10px);
+        }
+
+        button:hover {
+            background: #ff4081;
+            box-shadow: 0 0 35px #ff4081;
+            transform: scale(1.05);
+        }
+
+        #message {
+            position: fixed;
+            top: 6%;
+            width: 100%;
+            text-align: center;
+            padding: 15px;
+            color: white;
+            font-family: 'Dancing Script', cursive;
+            font-size: clamp(30px, 5vw, 75px);
+            font-weight: 700;
+            text-shadow:
+                0 2px 12px #0008,
+                0 0 25px #ff99c8;
+            z-index: 5;
+            opacity: 0;
+            transition: opacity 1s;
+            pointer-events: none;
+        }
+
+        #subtitle {
+            position: fixed;
+            bottom: 3%;
+            width: 100%;
+            text-align: center;
+            color: white;
+            letter-spacing: 3px;
+            font-size: 13px;
+            text-shadow: 0 2px 8px black;
+            opacity: 0;
+            transition: 2s;
+            z-index: 5;
+        }
+
+        #replay {
+            position: fixed;
+            left: 50%;
+            bottom: 9%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            background: #521b39cc;
+            display: none;
+            z-index: 10;
+        }
+
+        #replay:hover {
+            transform: translateX(-50%) scale(1.05);
+        }
+
+        #vignette {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(
+                ellipse at center,
+                transparent 45%,
+                rgba(0,0,0,0.35)
+            );
+            pointer-events: none;
+            z-index: 2;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="start">
+
+        <div class="panda">🐼</div>
+
+        <h1>For My Favourite Panda ❤️</h1>
+
+        <p>I made a little world just for you...</p>
+
+        <button onclick="startAnimation()">
+            Open Your Surprise 🌸
+        </button>
+
+    </div>
+
+    <div id="message"></div>
+
+    <div id="subtitle">
+        MADE WITH LOVE, JUST FOR YOU ❤️
+    </div>
+
+    <button id="replay" onclick="location.reload()">
+        Watch Again ❤️
+    </button>
+
+    <div id="vignette"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+
+        // =====================================
+        // THREE.JS SETUP
+        // =====================================
+
+        const scene = new THREE.Scene();
+
+        const camera = new THREE.PerspectiveCamera(
+            60,
+            window.innerWidth / window.innerHeight,
+            0.1,
+            250
+        );
+
+        const renderer = new THREE.WebGLRenderer({
+            antialias: true,
+            powerPreference: "high-performance"
+        });
+
+        renderer.setSize(
+            window.innerWidth,
+            window.innerHeight
+        );
+
+        renderer.setPixelRatio(
+            Math.min(
+                window.devicePixelRatio,
+                3840 / Math.max(innerWidth, innerHeight),
+                2160 / Math.min(innerWidth, innerHeight)
+            )
+        );
+
+        renderer.outputEncoding = THREE.sRGBEncoding;
+
+        document.body.appendChild(renderer.domElement);
+
+        scene.fog = new THREE.FogExp2(
+            0xffbd91,
+            0.025
+        );
+
+        // =====================================
+        // CINEMATIC SKY
+        // =====================================
+
+        const skyMaterial = new THREE.ShaderMaterial({
+
+            uniforms: {
+
+                topColor: {
+                    value: new THREE.Color(0x87ceeb)
+                },
+
+                bottomColor: {
+                    value: new THREE.Color(0xffd8aa)
+                }
+            },
+
+            vertexShader: `
+                varying vec3 vPosition;
+
+                void main() {
+
+                    vPosition = position;
+
+                    gl_Position =
+                        projectionMatrix *
+                        modelViewMatrix *
+                        vec4(position, 1.0);
+                }
+            `,
+
+            fragmentShader: `
+                uniform vec3 topColor;
+                uniform vec3 bottomColor;
+
+                varying vec3 vPosition;
+
+                void main() {
+
+                    float h = normalize(vPosition).y;
+
+                    float gradient =
+                        smoothstep(-0.05, 0.65, h);
+
+                    gl_FragColor = vec4(
+                        mix(bottomColor, topColor, gradient),
+                        1.0
+                    );
+                }
+            `,
+
+            side: THREE.BackSide,
+            depthWrite: false
+        });
+
+        const sky = new THREE.Mesh(
+            new THREE.SphereGeometry(150, 48, 32),
+            skyMaterial
+        );
+
+        scene.add(sky);
+
+        // =====================================
+        // LIGHTING
+        // =====================================
+
+        const ambient = new THREE.HemisphereLight(
+            0xfff5e5,
+            0x493344,
+            1
+        );
+
+        scene.add(ambient);
+
+        const sunlight = new THREE.DirectionalLight(
+            0xffe0b0,
+            1.6
+        );
+
+        sunlight.position.set(10, 20, 10);
+        scene.add(sunlight);
+
+        const moonLight = new THREE.DirectionalLight(
+            0xbacaff,
+            0
+        );
+
+        moonLight.position.set(-10, 15, -10);
+        scene.add(moonLight);
+
+        // =====================================
+        // GREEN GARDEN
+        // =====================================
+
+        const ground = new THREE.Mesh(
+
+            new THREE.PlaneGeometry(150, 180),
+
+            new THREE.MeshStandardMaterial({
+                color: 0x164a21,
+                roughness: 1
+            })
+        );
+
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.z = -30;
+
+        scene.add(ground);
+
+        const dummy = new THREE.Object3D();
+
+        // =====================================
+        // GRASS
+        // =====================================
+
+        const grassCount = 18000;
+
+        const grass = new THREE.InstancedMesh(
+
+            new THREE.ConeGeometry(
+                0.025,
+                0.45,
+                3
+            ),
+
+            new THREE.MeshStandardMaterial({
+                color: 0x397c32
+            }),
+
+            grassCount
+        );
+
+        for (let i = 0; i < grassCount; i++) {
+
+            const x = (Math.random() - 0.5) * 45;
+            const z = 25 - Math.random() * 90;
+
+            dummy.position.set(x, 0.12, z);
+
+            dummy.rotation.set(
+                Math.random() * 0.3,
+                Math.random() * Math.PI,
+                Math.random() * 0.4
+            );
+
+            dummy.scale.setScalar(
+                0.5 + Math.random()
+            );
+
+            dummy.updateMatrix();
+
+            grass.setMatrixAt(i, dummy.matrix);
+        }
+
+        scene.add(grass);
+
+        // =====================================
+        // PANDA MODEL
+        // =====================================
+
+        const panda = new THREE.Group();
+
+        panda.position.set(0, 0, -25);
+
+        scene.add(panda);
+
+        const head = new THREE.Group();
+
+        head.position.set(0, 2.26, 0.12);
+
+        panda.add(head);
+
+        const paw = new THREE.Group();
+
+        paw.position.set(0.69, 1.37, 0.18);
+
+        panda.add(paw);
+
+        const black = 0x24212a;
+        const white = 0xfff7e9;
+
+        const eyes = [];
+
+        const sphere = new THREE.SphereGeometry(
+            1,
+            40,
+            28
+        );
+
+        // FUNCTION TO CREATE BODY PARTS
+
+        function oval(
+            parent,
+            color,
+            x, y, z,
+            width, height, depth,
+            tilt = 0,
+            furry = false
+        ) {
+
+            const material =
+                new THREE.MeshStandardMaterial({
+
+                    color: color,
+                    roughness: furry ? 0.95 : 0.32
+                });
+
+            const mesh = new THREE.Mesh(
+                sphere,
+                material
+            );
+
+            mesh.position.set(x, y, z);
+
+            mesh.scale.set(
+                width,
+                height,
+                depth
+            );
+
+            mesh.rotation.z = tilt;
+
+            parent.add(mesh);
+
+            // SOFT PANDA FUR
+
+            if (furry) {
+
+                const vertices = [];
+
+                const amount = Math.floor(
+                    7000 * (
+                        width * height +
+                        height * depth +
+                        width * depth
+                    )
+                );
+
+                for (let i = 0; i < amount; i++) {
+
+                    const v = Math.random() * 2 - 1;
+
+                    const a = Math.random() * Math.PI * 2;
+
+                    const r = Math.sqrt(1 - v * v);
+
+                    const u = r * Math.cos(a);
+
+                    const q = r * Math.sin(a);
+
+                    const length =
+                        0.012 + Math.random() * 0.029;
+
+                    vertices.push(
+
+                        u, v, q,
+
+                        u + (
+                            u + Math.random() * 0.4 - 0.2
+                        ) * length / width,
+
+                        v + (
+                            v - 0.48
+                        ) * length / height,
+
+                        q + q * length / depth
+                    );
+                }
+
+                const geometry =
+                    new THREE.BufferGeometry();
+
+                geometry.setAttribute(
+
+                    "position",
+
+                    new THREE.Float32BufferAttribute(
+                        vertices,
+                        3
+                    )
+                );
+
+                const fur = new THREE.LineSegments(
+
+                    geometry,
+
+                    new THREE.LineBasicMaterial({
+
+                        color: color,
+                        transparent: true,
+                        opacity: 0.24,
+                        depthWrite: false
+                    })
+                );
+
+                mesh.add(fur);
+            }
+
+            return mesh;
+        }
+
+        // PANDA BODY
+
+        oval(
+            panda, black,
+            0, 1, 0,
+            0.94, 1, 0.76,
+            0, true
+        );
+
+        // WHITE BELLY
+
+        oval(
+            panda, white,
+            0, 0.85, 0.26,
+            0.85, 0.83, 0.65,
+            0, true
+        );
+
+        // PANDA HEAD
+
+        oval(
+            head, white,
+            0, 0, 0,
+            1.12, 0.94, 0.88,
+            0, true
+        );
+
+        // EARS, EYES AND LEGS
+
+        for (const side of [-1, 1]) {
+
+            // BLACK EARS
+
+            oval(
+                head, black,
+                side * 0.83, 0.69, -0.08,
+                0.34, 0.36, 0.24,
+                0, true
+            );
+
+            // INNER EARS
+
+            oval(
+                head, 0x44363a,
+                side * 0.86, 0.71, 0.12,
+                0.18, 0.19, 0.055
+            );
+
+            // BLACK EYE PATCHES
+
+            oval(
+                head, black,
+                side * 0.43, 0.015, 0.777,
+                0.27, 0.369, 0.112,
+                side * 0.53, true
+            );
+
+            const eye = new THREE.Group();
+
+            eye.position.set(
+                side * 0.39,
+                0.078,
+                0.883
+            );
+
+            head.add(eye);
+
+            eyes.push(eye);
+
+            // BROWN EYES
+
+            oval(
+                eye, 0x542e18,
+                0, 0, 0,
+                0.117, 0.129, 0.058
+            );
+
+            // PUPILS
+
+            oval(
+                eye, 0x080609,
+                0, 0, 0.036,
+                0.096, 0.11, 0.051
+            );
+
+            // EYE SHINE
+
+            oval(
+                eye, 0xffffff,
+                -0.033, 0.044, 0.088,
+                0.032, 0.032, 0.015
+            );
+
+            oval(
+                eye, 0xffffff,
+                0.04, -0.035, 0.086,
+                0.012, 0.012, 0.01
+            );
+
+            // PANDA LEGS
+
+            oval(
+                panda, black,
+                side * 0.66, 0.37, 0.69,
+                0.39, 0.46, 0.4,
+                -side * 0.36, true
+            );
+
+            // PAW PADS
+
+            oval(
+                panda, 0x55434a,
+                side * 0.68, 0.33, 1.072,
+                0.16, 0.14, 0.03
+            );
+        }
+
+        // PANDA MOUTH AREA
+
+        oval(
+            head, 0xffeddb,
+            0, -0.263, 0.818,
+            0.394, 0.262, 0.19
+        );
+
+        // CUTE NOSE
+
+        oval(
+            head, 0x19141a,
+            0, -0.187, 1.004,
+            0.162, 0.102, 0.075
+        );
+
+        // PANDA SMILE
+
+        for (const side of [-1, 1]) {
+
+            const curve =
+                new THREE.QuadraticBezierCurve3(
+
+                    new THREE.Vector3(
+                        0, -0.29, 1.01
+                    ),
+
+                    new THREE.Vector3(
+                        side * 0.08, -0.42, 1.02
+                    ),
+
+                    new THREE.Vector3(
+                        side * 0.185, -0.33, 0.991
+                    )
+                );
+
+            const smile = new THREE.Mesh(
+
+                new THREE.TubeGeometry(
+                    curve,
+                    16,
+                    0.012,
+                    6,
+                    false
+                ),
+
+                new THREE.MeshBasicMaterial({
+                    color: 0x36232a
+                })
+            );
+
+            head.add(smile);
+        }
+
+        // LEFT HAND
+
+        oval(
+            panda, black,
+            -0.69, 1, 0.67,
+            0.29, 0.58, 0.32,
+            0.38, true
+        );
+
+        // WAVING HAND
+
+        oval(
+            paw, black,
+            0.36, 0.27, 0.29,
+            0.29, 0.65, 0.29,
+            -0.77, true
+        );
+
+        oval(
+            paw, 0x61454b,
+            0.58, 0.46, 0.562,
+            0.13, 0.12, 0.029
+        );
+
+        // SMALL PAW FINGERS
+
+        for (let i = 0; i < 3; i++) {
+
+            oval(
+                paw,
+                0x61454b,
+
+                0.56 + i * 0.091,
+                0.66 - i * 0.064,
+                0.53,
+
+                0.044,
+                0.054,
+                0.029
+            );
+        }
+
+        // PANDA LIGHT
+
+        const pandaLight = new THREE.PointLight(
+            0xffede2,
+            1.1,
+            10
+        );
+
+        pandaLight.position.set(-2, 4, 4);
+
+        panda.add(pandaLight);
+
+        // =====================================
+        // FLOWER GARDEN
+        // =====================================
+
+        const flowerCount = 3200;
+
+        const colors = [
+
+            0xff5077,
+            0xffb4ca,
+            0xfffaf0,
+            0xf25a45,
+            0xffca52,
+            0xbb8aec,
+            0xffebef,
+            0xff1493,
+            0xffffff
+        ];
+
+        function cluster(geometry, color, count) {
+
+            const mesh = new THREE.InstancedMesh(
+
+                geometry,
+
+                new THREE.MeshStandardMaterial({
+
+                    color: color,
+                    side: THREE.DoubleSide,
+                    roughness: 0.78
+                }),
+
+                count
+            );
+
+            scene.add(mesh);
+
+            return mesh;
+        }
+
+        // GREEN STEMS
+
+        const stems = cluster(
+
+            new THREE.CylinderGeometry(
+                0.013,
+                0.019,
+                1,
+                5
+            ),
+
+            0x457529,
+
+            flowerCount
+        );
+
+        // GOLDEN POLLEN
+
+        const pollen = cluster(
+
+            new THREE.SphereGeometry(
+                1,
+                9,
+                6
+            ),
+
+            0xffb524,
+
+            flowerCount
+        );
+
+        // CURVED FLOWER PETALS
+
+        const petalGeometry =
+            new THREE.PlaneGeometry(
+                1,
+                1,
+                4,
+                6
+            );
+
+        const pos =
+            petalGeometry.attributes.position;
+
+        for (let i = 0; i < pos.count; i++) {
+
+            const x = pos.getX(i);
+
+            const v = pos.getY(i) + 0.5;
+
+            pos.setXYZ(
+
+                i,
+
+                x * 0.82 *
+                Math.pow(
+                    Math.max(0, Math.sin(Math.PI * v)),
+                    0.45
+                ),
+
+                v,
+
+                0.32 * v * v
+                + 0.32 * x * x
+                + 0.045 * Math.sin(8 * x) * v
+            );
+        }
+
+        petalGeometry.computeVertexNormals();
+
+        const flowers = cluster(
+            petalGeometry,
+            0xffffff,
+            flowerCount * 10
+        );
+
+        const base = new THREE.Object3D();
+
+        const local = new THREE.Object3D();
+
+        const matrix = new THREE.Matrix4();
+
+        // GENERATE FLOWERS
+
+        for (let i = 0; i < flowerCount; i++) {
+
+            let x = (Math.random() - 0.5) * 29;
+
+            let z = 19 - Math.random() * 58;
+
+            let height =
+                0.35 + Math.random() * 0.98;
+
+            let size =
+                0.14 + Math.random() * 0.2;
+
+            // KEEP PANDA VISIBLE
+
+            if (
+                Math.abs(x) < 1.65 &&
+                z > -26.6 &&
+                z < -23.5
+            ) {
+
+                x += x < 0 ? -1.7 : 1.7;
+            }
+
+            if (
+                Math.abs(x) < 1.4 &&
+                z > -24
+            ) {
+
+                height *= 0.35;
+            }
+
+            // SPECIAL FLOWER FOR PANDA
+
+            if (i === 0) {
+
+                x = -0.47;
+                z = -23.97;
+                height = 1.28;
+                size = 0.29;
+            }
+
+            dummy.position.set(
+                x,
+                height / 2,
+                z
+            );
+
+            dummy.rotation.set(0, 0, 0);
+
+            dummy.scale.set(1, height, 1);
+
+            dummy.updateMatrix();
+
+            stems.setMatrixAt(
+                i,
+                dummy.matrix
+            );
+
+            base.position.set(
+                x,
+                height,
+                z
+            );
+
+            base.rotation.set(
+
+                i === 0
+                    ? -0.25
+                    : -0.2 - Math.random() * 1.15,
+
+                Math.random() * 0.9 - 0.45,
+
+                Math.random() * 3
+            );
+
+            base.scale.setScalar(size);
+
+            base.updateMatrix();
+
+            const color = new THREE.Color(
+
+                i === 0
+                    ? 0xff3366
+                    : colors[i % colors.length]
+            );
+
+            for (let j = 0; j < 10; j++) {
+
+                local.rotation.set(
+
+                    0.1 + Math.random() * 0.25,
+
+                    0,
+
+                    j * Math.PI * 2 / 10,
+
+                    "ZXY"
+                );
+
+                local.updateMatrix();
+
+                matrix.multiplyMatrices(
+                    base.matrix,
+                    local.matrix
+                );
+
+                flowers.setMatrixAt(
+                    i * 10 + j,
+                    matrix
+                );
+
+                flowers.setColorAt(
+                    i * 10 + j,
+                    color
+                );
+            }
+
+            dummy.position.set(
+                x,
+                height,
+                z
+            );
+
+            dummy.scale.setScalar(size * 0.29);
+
+            dummy.updateMatrix();
+
+            pollen.setMatrixAt(
+                i,
+                dummy.matrix
+            );
+        }
+
+        // =====================================
+        // SUN
+        // =====================================
+
+        const sun = new THREE.Mesh(
+
+            new THREE.SphereGeometry(
+                3,
+                32,
+                32
+            ),
+
+            new THREE.MeshBasicMaterial({
+
+                color: 0xffdd88,
+                fog: false,
+                transparent: true
+            })
+        );
+
+        sun.position.set(-12, 15, -65);
+
+        scene.add(sun);
+
+        // =====================================
+        // MOON
+        // =====================================
+
+        const moon = new THREE.Mesh(
+
+            new THREE.SphereGeometry(
+                2.2,
+                32,
+                32
+            ),
+
+            new THREE.MeshBasicMaterial({
+
+                color: 0xfffaff,
+                fog: false,
+                transparent: true,
+                opacity: 0
+            })
+        );
+
+        moon.position.set(7, 18, -60);
+
+        scene.add(moon);
+
+        // =====================================
+        // GLOW TEXTURE
+        // =====================================
+
+        function createGlowTexture() {
+
+            const canvas =
+                document.createElement("canvas");
+
+            canvas.width = 128;
+            canvas.height = 128;
+
+            const ctx = canvas.getContext("2d");
+
+            const gradient =
+                ctx.createRadialGradient(
+                    64, 64, 0,
+                    64, 64, 64
+                );
+
+            gradient.addColorStop(
+                0,
+                "rgba(255,255,255,1)"
+            );
+
+            gradient.addColorStop(
+                0.2,
+                "rgba(255,255,255,0.8)"
+            );
+
+            gradient.addColorStop(
+                0.5,
+                "rgba(255,255,255,0.25)"
+            );
+
+            gradient.addColorStop(
+                1,
+                "rgba(255,255,255,0)"
+            );
+
+            ctx.fillStyle = gradient;
+
+            ctx.fillRect(0, 0, 128, 128);
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        const glowTexture = createGlowTexture();
+
+        const moonGlow = new THREE.Sprite(
+
+            new THREE.SpriteMaterial({
+
+                map: glowTexture,
+                color: 0xffeeff,
+                transparent: true,
+                opacity: 0,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false,
+                fog: false
+            })
+        );
+
+        moonGlow.scale.set(14, 14, 1);
+
+        moon.add(moonGlow);
+
+        // =====================================
+        // MAGICAL FIREFLIES
+        // =====================================
+
+        const particleCount = 3500;
+
+        const particleGeometry =
+            new THREE.BufferGeometry();
+
+        const positions =
+            new Float32Array(particleCount * 3);
+
+        for (let i = 0; i < particleCount; i++) {
+
+            positions[i * 3] =
+                (Math.random() - 0.5) * 60;
+
+            positions[i * 3 + 1] =
+                Math.random() * 22;
+
+            positions[i * 3 + 2] =
+                25 - Math.random() * 100;
+        }
+
+        particleGeometry.setAttribute(
+
+            "position",
+
+            new THREE.BufferAttribute(
+                positions,
+                3
+            )
+        );
+
+        const particleMaterial =
+            new THREE.PointsMaterial({
+
+                color: 0xffe6ee,
+                size: 0.2,
+                map: glowTexture,
+                transparent: true,
+                opacity: 0,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+
+        const particles = new THREE.Points(
+
+            particleGeometry,
+
+            particleMaterial
+        );
+
+        scene.add(particles);
+
+        // =====================================
+        // NIGHT STARS
+        // =====================================
+
+        const starGeometry =
+            new THREE.BufferGeometry();
+
+        const starPositions = [];
+
+        for (let i = 0; i < 3000; i++) {
+
+            starPositions.push(
+
+                (Math.random() - 0.5) * 140,
+
+                3 + Math.random() * 65,
+
+                -40 - Math.random() * 45
+            );
+        }
+
+        starGeometry.setAttribute(
+
+            "position",
+
+            new THREE.Float32BufferAttribute(
+                starPositions,
+                3
+            )
+        );
+
+        const starMaterial =
+            new THREE.PointsMaterial({
+
+                color: 0xffffff,
+                size: 0.12,
+                transparent: true,
+                opacity: 0,
+                fog: false,
+                depthWrite: false
+            });
+
+        const stars = new THREE.Points(
+            starGeometry,
+            starMaterial
+        );
+
+        scene.add(stars);
+
+        // =====================================
+        // FLOATING HEARTS
+        // =====================================
+
+        const hearts = [];
+
+        function createHeart() {
+
+            const points = [];
+
+            for (let i = 0; i <= 150; i++) {
+
+                const t =
+                    (i / 150) * Math.PI * 2;
+
+                const x =
+                    16 * Math.pow(Math.sin(t), 3);
+
+                const y =
+                    13 * Math.cos(t)
+                    - 5 * Math.cos(2 * t)
+                    - 2 * Math.cos(3 * t)
+                    - Math.cos(4 * t);
+
+                points.push(
+
+                    new THREE.Vector3(
+
+                        x * 0.055,
+
+                        y * 0.055,
+
+                        0
+                    )
+                );
+            }
+
+            const geometry =
+                new THREE.BufferGeometry()
+                .setFromPoints(points);
+
+            const material =
+                new THREE.LineBasicMaterial({
+
+                    color: 0xff99cc,
+                    transparent: true,
+                    opacity: 0,
+                    blending: THREE.AdditiveBlending
+                });
+
+            const heart = new THREE.Line(
+                geometry,
+                material
+            );
+
+            heart.position.set(
+
+                (Math.random() - 0.5) * 20,
+
+                2 + Math.random() * 6,
+
+                -36 - Math.random() * 10
+            );
+
+            heart.userData.baseY =
+                heart.position.y;
+
+            heart.userData.size =
+                0.4 + Math.random();
+
+            scene.add(heart);
+
+            hearts.push(heart);
+        }
+
+        for (let i = 0; i < 20; i++) {
+            createHeart();
+        }
+
+        // =====================================
+        // CHANGE YOUR LOVE MESSAGES HERE
+        // =====================================
+
+        const messages = [
+
+            "She loves flowers... 🌸",
+
+            "So I made her a little garden...",
+
+            "And someone special was waiting...",
+
+            "A little panda with a flower 🐼",
+
+            "Under a sky full of stars...",
+
+            "With a heart full of love...",
+
+            "Just for you, my favourite person ❤️"
+        ];
+
+        const message =
+            document.getElementById("message");
+
+        let previousMessage = -1;
+
+        function updateMessage(time) {
+
+            const index = Math.min(
+
+                Math.floor(time / 4),
+
+                messages.length - 1
+            );
+
+            if (index !== previousMessage) {
+
+                message.style.opacity = 0;
+
+                setTimeout(() => {
+
+                    message.textContent =
+                        messages[index];
+
+                    message.style.opacity = 1;
+
+                }, 800);
+
+                previousMessage = index;
+            }
+        }
+
+        // =====================================
+        // SKY COLORS
+        // =====================================
+
+        const dayTop =
+            new THREE.Color(0x73bfff);
+
+        const dayBottom =
+            new THREE.Color(0xffdaaa);
+
+        const sunsetTop =
+            new THREE.Color(0xa04080);
+
+        const sunsetBottom =
+            new THREE.Color(0xff7845);
+
+        const nightTop =
+            new THREE.Color(0x08091e);
+
+        const nightBottom =
+            new THREE.Color(0x352451);
+
+        // =====================================
+        // START ANIMATION
+        // =====================================
+
+        const clock = new THREE.Clock(false);
+
+        let started = false;
+
+        function startAnimation() {
+
+            if (started) return;
+
+            started = true;
+
+            const start =
+                document.getElementById("start");
+
+            start.style.opacity = 0;
+
+            start.style.pointerEvents = "none";
+
+            setTimeout(() => {
+
+                start.style.display = "none";
+
+            }, 1500);
+
+            clock.start();
+
+            animate();
+        }
+
+        // =====================================
+        // MAIN ANIMATION
+        // =====================================
+
+        function animate() {
+
+            requestAnimationFrame(animate);
+
+            const time = clock.getElapsedTime();
+
+            // CINEMATIC CAMERA MOVEMENT
+
+            const approach = 1 - Math.pow(
+
+                1 - Math.min(time / 16, 1),
+
+                3
+            );
+
+            const distance = Math.max(
+
+                5.8,
+
+                3.9 / camera.aspect
+            );
+
+            camera.position.set(
+
+                Math.sin(time * 0.42)
+                * (1.45 - approach * 1.18),
+
+                1.65
+                + 7 * Math.pow(1 - approach, 3),
+
+                -25 + distance
+                + 34 * (1 - approach)
+            );
+
+            camera.lookAt(
+
+                0,
+
+                1.8 + 0.12 * approach,
+
+                camera.position.z - distance
+            );
+
+            sky.position.copy(camera.position);
+
+            // PANDA HEAD MOVEMENT
+
+            head.rotation.z =
+                0.105 * Math.sin(time * 1.3);
+
+            head.rotation.y =
+                0.09 * Math.sin(time * 0.9);
+
+            // PANDA BREATHING
+
+            head.position.y =
+                2.26 + 0.027 * Math.sin(time * 2);
+
+            // PANDA BLINKING
+
+            for (const eye of eyes) {
+
+                eye.scale.y =
+
+                    1 - 0.96 * Math.pow(
+
+                        Math.max(
+                            0,
+                            Math.cos(time * 1.84)
+                        ),
+
+                        140
+                    );
+            }
+
+            // PANDA WAVING
+
+            paw.rotation.z =
+                0.25 + 0.42 * Math.sin(time * 4.3);
+
+            // SUNSET TRANSITION
+
+            const sunsetProgress =
+                THREE.MathUtils.smoothstep(
+
+                    time,
+
+                    2,
+
+                    12
+                );
+
+            // NIGHT TRANSITION
+
+            const nightProgress =
+                THREE.MathUtils.smoothstep(
+
+                    time,
+
+                    12,
+
+                    20
+                );
+
+            const topColor =
+                skyMaterial.uniforms.topColor.value;
+
+            const bottomColor =
+                skyMaterial.uniforms.bottomColor.value;
+
+            topColor.lerpColors(
+
+                dayTop,
+
+                sunsetTop,
+
+                sunsetProgress
+            );
+
+            bottomColor.lerpColors(
+
+                dayBottom,
+
+                sunsetBottom,
+
+                sunsetProgress
+            );
+
+            topColor.lerp(
+                nightTop,
+                nightProgress
+            );
+
+            bottomColor.lerp(
+                nightBottom,
+                nightProgress
+            );
+
+            scene.fog.color.copy(bottomColor);
+
+            // LIGHTING TRANSITION
+
+            sunlight.intensity =
+                1.5 - nightProgress * 1.3;
+
+            ambient.intensity =
+                1 - nightProgress * 0.55;
+
+            moonLight.intensity =
+                nightProgress * 0.8;
+
+            // SUN MOVEMENT
+
+            sun.position.y =
+                16 - sunsetProgress * 15;
+
+            sun.material.opacity =
+                1 - nightProgress;
+
+            // MOON MOVEMENT
+
+            moon.position.y =
+                17 + nightProgress * 2;
+
+            moon.material.opacity =
+                nightProgress;
+
+            moonGlow.material.opacity =
+                nightProgress * 0.65;
+
+            // GLOWING FLOWERS
+
+            flowers.material.emissive.setHex(
+                0x500d25
+            );
+
+            flowers.material.emissiveIntensity =
+                nightProgress * 0.38;
+
+            // FIREFLIES
+
+            particleMaterial.opacity =
+
+                nightProgress * (
+
+                    0.75 + Math.sin(time * 2) * 0.2
+                );
+
+            particles.position.y =
+                Math.sin(time * 0.5) * 0.8;
+
+            particles.rotation.y =
+                Math.sin(time * 0.12) * 0.08;
+
+            // STARS
+
+            starMaterial.opacity =
+                nightProgress * 0.95;
+
+            // FLOATING HEARTS
+
+            const heartProgress =
+                THREE.MathUtils.smoothstep(
+
+                    time,
+
+                    18,
+
+                    23
+                );
+
+            hearts.forEach((heart, index) => {
+
+                heart.material.opacity =
+                    heartProgress * 0.9;
+
+                heart.position.y =
+
+                    heart.userData.baseY
+
+                    + Math.sin(time + index) * 0.5;
+
+                heart.rotation.z =
+
+                    Math.sin(
+
+                        time * 0.7 + index
+
+                    ) * 0.2;
+
+                heart.scale.setScalar(
+
+                    heart.userData.size *
+
+                    (
+                        1 + Math.sin(
+                            time * 2 + index
+                        ) * 0.08
+                    )
+                );
+            });
+
+            // DISPLAY MESSAGES
+
+            updateMessage(time);
+
+            // FINAL SCREEN
+
+            if (time > 25) {
+
+                document.getElementById(
+                    "subtitle"
+                ).style.opacity = 1;
+            }
+
+            if (time > 28) {
+
+                document.getElementById(
+                    "replay"
+                ).style.display = "block";
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // =====================================
+        // RESPONSIVE SCREEN
+        // =====================================
+
+        window.addEventListener("resize", () => {
+
+            camera.aspect =
+                window.innerWidth /
+                window.innerHeight;
+
+            camera.updateProjectionMatrix();
+
+            renderer.setSize(
+
+                window.innerWidth,
+
+                window.innerHeight
+            );
+        });
+
+    </script>
+
+</body>
+
+</html>
