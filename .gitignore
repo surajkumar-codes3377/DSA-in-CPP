@@ -18,3 +18,4 @@ bin/
 # Windows files
 Thumbs.db
 Desktop.ini
+*.html
